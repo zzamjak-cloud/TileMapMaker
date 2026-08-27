@@ -112,7 +112,9 @@ namespace CAT.TileMapMaker.Editor
 
             GridPalette palette = ScriptableObject.CreateInstance<GridPalette>();
             palette.name = PaletteSettingsName;
-            palette.cellSizing = GridPalette.CellSizing.Automatic;
+
+            // cellSizing 은 기본값 0 이 곧 Automatic 이라 별도로 지정하지 않는다.
+            // (열거형 타입 경로가 유니티 버전에 따라 달라 하드 참조를 피한다)
 
             AssetDatabase.AddObjectToAsset(palette, prefab);
             AssetDatabase.SaveAssets();

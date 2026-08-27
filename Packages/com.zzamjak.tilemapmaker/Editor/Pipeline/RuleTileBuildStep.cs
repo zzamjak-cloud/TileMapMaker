@@ -134,8 +134,7 @@ namespace CAT.TileMapMaker.Editor
                 m_Output = group.Sprites.Count > 1
                     ? RuleTile.TilingRuleOutput.OutputSprite.Random
                     : RuleTile.TilingRuleOutput.OutputSprite.Single,
-                m_PerlinScale = 0.5f,
-                m_AnimationSpeed = 1f
+                m_PerlinScale = 0.5f
             };
 
             // 리스트를 새로 만들어 기본값(3x3 전부 지정) 잔재를 남기지 않는다.
