@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 53
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 39f675e20311b872b06126f91f558c5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  SourceFolders:
+  - Label: tilemap_1787805554254
+    Path: "C:/Users/Loadcomplete/Downloads/AI_Gen/\uD0C0\uC77C\uB9F5_1/tilemap_1787805554254"
+  SelectedSourceIndex: 0
+  OutputFolders:
+  - Label: Palettes
+    Path: Assets/TileMap/Palettes
+  SelectedOutputIndex: 0
+  SpritesSubFolder: Sprites
+  TilesSubFolder: Tiles
+  PalettesSubFolder: Palettes
+  GroupByTilesetName: 0
+  PixelsPerUnit: 100
+  TextureFilterMode: 1
+  UncompressedTextures: 1
+  UseTileSheet: 0
+  ColliderType: 1
+  CreatePalette: 1
+  SetupScene: 1
+  GroundFillWidth: 200
+  GroundFillHeight: 200
+  AddCompositeCollider: 0
+  OpenPaletteWindowAfterImport: 1

@@ -4,6 +4,24 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) 를 따르며
 [Semantic Versioning](https://semver.org/lang/ko/) 을 사용합니다.
 
+## [0.2.0] - 2026-08-27
+
+### Changed
+- 소스 / 저장 폴더 UI 를 **드래그 앤 드롭 + 폴더 아이콘 버튼** 단일 필드로 교체.
+  용도가 불분명했던 라벨 입력 칸과 등록 목록, `+ 저장 폴더 등록` / `Project 창 선택 폴더 등록`
+  두 버튼을 없앴다. 경로 직접 입력도 가능하다.
+- `Pixels Per Unit` 기본값을 100 으로 변경(기존 0 = 가이드 권장값 사용).
+- Tile Palette 와 씬 Grid 의 `cellSize` 를 `타일 픽셀 ÷ PPU` 로 자동 계산.
+  PPU 100 + 128px 타일에서 타일이 겹치는 문제를 방지한다.
+
+### Removed
+- `타일셋 폴더명으로 한 단계 더 묶기` 옵션. 저장 폴더에 지정한 위치가 곧 생성 위치다.
+- `tilesheet.png` 슬라이싱 모드. `tiles/` 에 이미 개별 PNG 가 있어 불필요했다.
+  이에 따라 `com.unity.2d.sprite` 의존성과 `Unity.2D.Sprite.Editor` 어셈블리 참조도 제거.
+
+### Fixed
+- `tiles/` 폴더가 없을 때 명확한 오류 메시지를 표시한다.
+
 ## [0.1.0] - 2026-08-27
 
 ### Added

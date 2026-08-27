@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -7,52 +5,22 @@ using UnityEngine.Tilemaps;
 namespace CAT.TileMapMaker.Editor
 {
     /// <summary>
-    /// 사용자가 등록해 두고 재사용하는 폴더 항목.
-    /// </summary>
-    [Serializable]
-    public sealed class FolderEntry
-    {
-        /// <summary>사용자가 지정하는 표시 이름.</summary>
-        public string Label = string.Empty;
-
-        /// <summary>
-        /// 소스 폴더는 절대 경로, 저장 폴더는 "Assets/..." 형태의 프로젝트 상대 경로.
-        /// </summary>
-        public string Path = string.Empty;
-
-        public FolderEntry()
-        {
-        }
-
-        public FolderEntry(string label, string path)
-        {
-            Label = label;
-            Path = path;
-        }
-    }
-
-    /// <summary>
     /// TileMapMaker 창의 설정. ProjectSettings 폴더에 저장되어 프로젝트 단위로 유지된다.
     /// (Assets 폴더를 오염시키지 않기 위해 ScriptableSingleton 을 사용한다)
     /// </summary>
     [FilePath("ProjectSettings/CAT.TileMapMaker.settings", FilePathAttribute.Location.ProjectFolder)]
     public sealed class TileMapMakerSettings : ScriptableSingleton<TileMapMakerSettings>
     {
-        // ── 폴더 등록 ────────────────────────────────────────────────
+        /// <summary>Pixels Per Unit 기본값.</summary>
+        public const int DefaultPixelsPerUnit = 100;
 
-        /// <summary>등록된 소스 폴더(StyleStudio 출력 폴더) 목록.</summary>
-        public List<FolderEntry> SourceFolders = new List<FolderEntry>();
+        // ── 폴더 ────────────────────────────────────────────────────
 
-        /// <summary>선택된 소스 폴더 인덱스. -1 이면 미선택.</summary>
-        public int SelectedSourceIndex = -1;
+        /// <summary>StyleStudio 타일셋 폴더의 절대 경로.</summary>
+        public string SourceFolder = string.Empty;
 
-        /// <summary>등록된 리소스 저장 폴더(프로젝트 내) 목록.</summary>
-        public List<FolderEntry> OutputFolders = new List<FolderEntry>();
-
-        /// <summary>선택된 저장 폴더 인덱스. -1 이면 미선택.</summary>
-        public int SelectedOutputIndex = -1;
-
-        // ── 저장 폴더 하위 구조 ──────────────────────────────────────
+        /// <summary>리소스를 생성할 "Assets/..." 형태의 프로젝트 상대 경로.</summary>
+        public string OutputFolder = string.Empty;
 
         /// <summary>스프라이트가 들어갈 하위 폴더명.</summary>
         public string SpritesSubFolder = "Sprites";
@@ -63,21 +31,15 @@ namespace CAT.TileMapMaker.Editor
         /// <summary>Tile Palette 프리팹이 들어갈 하위 폴더명.</summary>
         public string PalettesSubFolder = "Palettes";
 
-        /// <summary>타일셋 폴더명으로 한 단계 더 묶을지 여부.</summary>
-        public bool GroupByTilesetName = true;
-
         // ── 임포트 옵션 ──────────────────────────────────────────────
 
-        /// <summary>Pixels Per Unit. 0 이면 가이드 권장값을 따른다.</summary>
-        public int PixelsPerUnit = 0;
+        /// <summary>Pixels Per Unit.</summary>
+        public int PixelsPerUnit = DefaultPixelsPerUnit;
 
         public FilterMode TextureFilterMode = FilterMode.Bilinear;
 
         /// <summary>텍스처 압축 없이 임포트할지 여부(손맵 품질 우선).</summary>
         public bool UncompressedTextures = true;
-
-        /// <summary>tilesheet.png 를 슬라이싱해서 쓸지, 개별 PNG 를 쓸지.</summary>
-        public bool UseTileSheet = false;
 
         /// <summary>RuleTile 에 적용할 콜라이더 타입.</summary>
         public Tile.ColliderType ColliderType = Tile.ColliderType.None;
@@ -108,59 +70,55 @@ namespace CAT.TileMapMaker.Editor
             Save(true);
         }
 
-        /// <summary>현재 선택된 소스 폴더의 절대 경로. 없으면 null.</summary>
-        public string GetSelectedSourcePath()
+        /// <summary>
+        /// 구버전 설정 파일에서 넘어온 값이나 잘못된 값을 보정한다.
+        /// (예전에는 PixelsPerUnit 0 이 "가이드 권장값 사용"을 뜻했다)
+        /// </summary>
+        public void Normalize()
         {
-            return GetPathAt(SourceFolders, SelectedSourceIndex);
-        }
+            bool dirty = false;
 
-        /// <summary>현재 선택된 저장 폴더의 프로젝트 상대 경로. 없으면 null.</summary>
-        public string GetSelectedOutputPath()
-        {
-            return GetPathAt(OutputFolders, SelectedOutputIndex);
-        }
-
-        private static string GetPathAt(List<FolderEntry> entries, int index)
-        {
-            if (entries == null || index < 0 || index >= entries.Count)
+            if (PixelsPerUnit <= 0)
             {
-                return null;
+                PixelsPerUnit = DefaultPixelsPerUnit;
+                dirty = true;
             }
 
-            string path = entries[index].Path;
-            return string.IsNullOrEmpty(path) ? null : path;
-        }
-
-        /// <summary>중복을 피해 폴더를 등록하고, 등록된 항목의 인덱스를 반환한다.</summary>
-        public static int AddFolder(List<FolderEntry> entries, string label, string path)
-        {
-            for (int i = 0; i < entries.Count; i++)
+            if (string.IsNullOrEmpty(SpritesSubFolder))
             {
-                if (string.Equals(entries[i].Path, path, StringComparison.OrdinalIgnoreCase))
-                {
-                    return i;
-                }
+                SpritesSubFolder = "Sprites";
+                dirty = true;
             }
 
-            entries.Add(new FolderEntry(label, path));
-            return entries.Count - 1;
+            if (string.IsNullOrEmpty(TilesSubFolder))
+            {
+                TilesSubFolder = "Tiles";
+                dirty = true;
+            }
+
+            if (string.IsNullOrEmpty(PalettesSubFolder))
+            {
+                PalettesSubFolder = "Palettes";
+                dirty = true;
+            }
+
+            if (dirty)
+            {
+                Persist();
+            }
         }
 
-        /// <summary>설정을 기본값으로 되돌린다(등록된 폴더 포함).</summary>
+        /// <summary>설정을 기본값으로 되돌린다.</summary>
         public void ResetToDefaults()
         {
-            SourceFolders.Clear();
-            OutputFolders.Clear();
-            SelectedSourceIndex = -1;
-            SelectedOutputIndex = -1;
+            SourceFolder = string.Empty;
+            OutputFolder = string.Empty;
             SpritesSubFolder = "Sprites";
             TilesSubFolder = "Tiles";
             PalettesSubFolder = "Palettes";
-            GroupByTilesetName = true;
-            PixelsPerUnit = 0;
+            PixelsPerUnit = DefaultPixelsPerUnit;
             TextureFilterMode = FilterMode.Bilinear;
             UncompressedTextures = true;
-            UseTileSheet = false;
             ColliderType = Tile.ColliderType.None;
             CreatePalette = true;
             SetupScene = true;

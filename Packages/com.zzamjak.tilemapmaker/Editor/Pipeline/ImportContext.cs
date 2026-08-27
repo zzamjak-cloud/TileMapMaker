@@ -28,7 +28,13 @@ namespace CAT.TileMapMaker.Editor
         public string PalettesFolder;
 
         /// <summary>실제로 적용할 Pixels Per Unit.</summary>
-        public int PixelsPerUnit = 128;
+        public int PixelsPerUnit = TileMapMakerSettings.DefaultPixelsPerUnit;
+
+        /// <summary>
+        /// Grid 한 칸의 크기(유닛). 타일 픽셀 크기 ÷ PPU 로 계산한다.
+        /// 이 값이 스프라이트의 실제 유닛 크기와 같아야 타일 사이에 겹침이나 틈이 생기지 않는다.
+        /// </summary>
+        public float CellSize = 1f;
 
         // ── 스텝 산출물 ─────────────────────────────────────────────
 

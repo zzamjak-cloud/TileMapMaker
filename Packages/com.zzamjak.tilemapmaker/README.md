@@ -19,7 +19,6 @@ StyleStudio 로 생성한 타일맵 리소스를 Unity 에서 **한 번에** 타
 | Unity | 6000.0 (Unity 6) 이상 |
 | com.unity.2d.tilemap | 1.0.0 |
 | com.unity.2d.tilemap.extras | 4.1.1 (Unity 6000.0 대응 최신) |
-| com.unity.2d.sprite | 1.0.0 |
 
 의존 패키지는 `package.json` 에 선언되어 있어 UPM 이 자동으로 설치합니다.
 
@@ -42,14 +41,14 @@ https://github.com/zzamjak-cloud/TileMapMaker.git?path=/Packages/com.zzamjak.til
 ```
 
 > 레포지토리 루트는 개발용 Unity 프로젝트이고 패키지는 `Packages/com.zzamjak.tilemapmaker` 에 있으므로
-> `?path=` 가 반드시 필요합니다. 특정 버전을 고정하려면 뒤에 `#v0.1.0` 을 붙입니다.
+> `?path=` 가 반드시 필요합니다. 특정 버전을 고정하려면 뒤에 `#v0.2.0` 을 붙입니다.
 
 ### manifest.json 직접 편집
 
 ```jsonc
 {
   "dependencies": {
-    "com.zzamjak.tilemapmaker": "https://github.com/zzamjak-cloud/TileMapMaker.git?path=/Packages/com.zzamjak.tilemapmaker#v0.1.0"
+    "com.zzamjak.tilemapmaker": "https://github.com/zzamjak-cloud/TileMapMaker.git?path=/Packages/com.zzamjak.tilemapmaker#v0.2.0"
   }
 }
 ```
@@ -66,7 +65,7 @@ https://github.com/zzamjak-cloud/TileMapMaker.git?path=/Packages/com.zzamjak.til
     }
   ],
   "dependencies": {
-    "com.zzamjak.tilemapmaker": "0.1.0"
+    "com.zzamjak.tilemapmaker": "0.2.0"
   }
 }
 ```
@@ -79,37 +78,41 @@ https://github.com/zzamjak-cloud/TileMapMaker.git?path=/Packages/com.zzamjak.til
 
 상단 메뉴 **CAT > TileMapMaker > Tilemap Importer**
 
-### 2. 소스 폴더 등록
+### 2. 소스 폴더 지정
 
-`+ 소스 폴더 등록` 으로 StyleStudio 가 내보낸 폴더를 등록합니다.
+**소스 폴더** 칸에 StyleStudio 가 내보낸 폴더를 지정합니다.
+지정 방법은 세 가지이고 아무거나 써도 됩니다.
+
+- 탐색기에서 폴더를 **칸 위로 드래그 앤 드롭**
+- 칸 우측 **폴더 아이콘 버튼** → 폴더 선택 다이얼로그
+- 경로를 직접 타이핑 / 붙여넣기
 
 ```
 tilemap_1787805554254/
 ├─ IMPORT_GUIDE.txt        ← 룰타일 규칙표
-├─ tilesheet.png           ← 8x8 = 64타일 시트 (선택)
+├─ tilesheet.png           ← 사용하지 않음
 └─ tiles/
    ├─ tile_00.png ~ tile_63.png
    └─ tile_base.png        ← 바닥용 베이스 타일
 ```
 
-여러 폴더를 등록해 두고 라디오 버튼으로 바꿔가며 쓸 수 있습니다.
-등록 즉시 검증 결과(슬롯 수 / 규칙 수 / 규칙 출처 / 권장 PPU)가 표시됩니다.
+지정하는 즉시 검증 결과(슬롯 수 / 규칙 수 / 규칙 출처 / 타일 크기)가 표시됩니다.
 
-### 3. 저장 폴더 등록
+### 3. 저장 폴더 지정
 
-`+ 저장 폴더 등록` 또는 `Project 창 선택 폴더 등록` 으로 프로젝트 내 저장 위치를 등록합니다.
-이것도 여러 개 등록해 두고 필요할 때 선택하면 됩니다.
+**저장 폴더** 칸도 같은 방식입니다. Project 창에서 폴더를 끌어다 놓아도 됩니다.
+프로젝트의 `Assets/` 안이 아니면 거부됩니다.
 
 생성 구조:
 
 ```
-<저장 폴더>/<타일셋명>/
+<저장 폴더>/
 ├─ Sprites/    임포트된 PNG
 ├─ Tiles/      *_RuleTile.asset, *_BaseTile.asset
 └─ Palettes/   *_Palette.prefab
 ```
 
-하위 폴더명과 `타일셋 폴더명으로 한 단계 더 묶기` 여부는 창에서 변경할 수 있습니다.
+하위 폴더명은 창에서 변경할 수 있고, 실제 생성 경로가 바로 아래에 미리보기로 표시됩니다.
 
 ### 4. 옵션 조정 후 실행
 
@@ -122,10 +125,9 @@ tilemap_1787805554254/
 
 | 옵션 | 기본값 | 설명 |
 |---|---|---|
-| Pixels Per Unit | 0 | 0 이면 `IMPORT_GUIDE.txt` 의 권장값(보통 128)을 사용 |
+| Pixels Per Unit | 100 | Grid 셀 크기가 `타일 픽셀 ÷ PPU` 로 자동 계산됨 |
 | Filter Mode | Bilinear | 손맵 스타일 권장. 픽셀아트라면 Point |
 | 텍스처 압축 없이 임포트 | ON | 품질 우선 |
-| tilesheet.png 슬라이싱 사용 | OFF | 끄면 `tiles/` 개별 PNG 사용 (권장) |
 | Rule Tile Collider | None | 충돌이 필요하면 Sprite 또는 Grid |
 | Tile Palette 생성 | ON | |
 | 씬에 Grid / Tilemap 구성 | ON | |
@@ -140,8 +142,8 @@ tilemap_1787805554254/
 |---|---|
 | `CAT/TileMapMaker/Tilemap Importer` | 메인 창 열기 |
 | `CAT/TileMapMaker/Open Tile Palette` | 유니티 Tile Palette 창 열기 |
-| `CAT/TileMapMaker/Validate Selected Source Folder` | 선택된 소스 폴더 검사 결과를 콘솔에 출력 |
-| `CAT/TileMapMaker/Reset Settings` | 등록 폴더 포함 전체 설정 초기화 |
+| `CAT/TileMapMaker/Validate Source Folder` | 지정한 소스 폴더 검사 결과를 콘솔에 출력 |
+| `CAT/TileMapMaker/Reset Settings` | 지정 폴더 포함 전체 설정 초기화 |
 | `CAT/TileMapMaker/About` | 패키지 정보 |
 
 ---
@@ -175,6 +177,16 @@ RuleTile 은 위에서부터 먼저 일치하는 규칙을 사용하므로(first
 같은 signature 를 가진 슬롯(예: `sig=255` → `tile_46/47/56`)은 하나의 규칙으로 묶고
 `Output: Random` 으로 지정해 반복 무늬를 완화합니다.
 
+### PPU 와 Grid 셀 크기
+
+타일 1개의 유닛 크기는 `타일 픽셀 ÷ PPU` 입니다.
+예를 들어 128px 타일에 PPU 100 이면 타일 하나가 1.28 유닛이므로,
+Grid `cellSize` 를 1 로 두면 타일이 28% 씩 겹쳐 버립니다.
+
+그래서 이 도구는 생성하는 **Tile Palette 와 씬 Grid 의 `cellSize` 를
+`타일 픽셀 ÷ PPU` 로 자동 설정**합니다. 창에도 결과 셀 크기가 표시됩니다.
+타일 1개를 정확히 1 유닛으로 쓰고 싶으면 PPU 를 타일 픽셀 크기(예: 128)와 같게 두면 됩니다.
+
 ### 규칙 표 폴백
 
 `IMPORT_GUIDE.txt` 가 없거나 파싱에 실패한 행이 있으면
@@ -187,6 +199,7 @@ RuleTile 은 위에서부터 먼저 일치하는 규칙을 사용하므로(first
 
 - 소스 폴더는 프로젝트 밖이어도 됩니다. 원본은 변경하지 않고 **복사**해서 들여옵니다.
 - 저장 폴더는 반드시 프로젝트의 `Assets/` 내부여야 합니다.
+- `tiles/` 폴더의 개별 PNG 를 사용합니다. `tilesheet.png` 는 사용하지 않습니다.
 - 씬 구성은 `Undo` 로 되돌릴 수 있습니다.
 - 임포트 도중 실패하면 이번 실행에서 생성한 애셋을 자동으로 롤백합니다.
 - `2D Tilemap Extras` 패키지가 없으면 `RuleTile` 타입 자체가 없어 컴파일되지 않습니다.
@@ -206,7 +219,7 @@ Packages/com.zzamjak.tilemapmaker/
 │  ├─ Import/      규칙표 파싱 · 내장 표 · 소스 폴더 검사
 │  ├─ Pipeline/    임포트 스텝 (Sprite → RuleTile → Palette → Scene)
 │  ├─ Settings/    ProjectSettings 에 저장되는 설정
-│  ├─ UI/          메인 EditorWindow
+│  ├─ UI/          메인 EditorWindow + 폴더 경로 필드
 │  ├─ Menu/        CAT/TileMapMaker 메뉴
 │  └─ Utility/     애셋 경로 유틸
 └─ Tests/Editor/   EditMode 테스트

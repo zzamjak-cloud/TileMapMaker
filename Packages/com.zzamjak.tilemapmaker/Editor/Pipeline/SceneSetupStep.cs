@@ -36,7 +36,7 @@ namespace CAT.TileMapMaker.Editor
             Undo.RegisterCreatedObjectUndo(root, "Create TileMapMaker Grid");
 
             Grid grid = Undo.AddComponent<Grid>(root);
-            grid.cellSize = new Vector3(1f, 1f, 0f);
+            grid.cellSize = new Vector3(context.CellSize, context.CellSize, 0f);
             grid.cellLayout = GridLayout.CellLayout.Rectangle;
             grid.cellSwizzle = GridLayout.CellSwizzle.XYZ;
 

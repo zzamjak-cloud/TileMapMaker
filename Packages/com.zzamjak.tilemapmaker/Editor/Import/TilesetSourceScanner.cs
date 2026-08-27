@@ -19,9 +19,6 @@ namespace CAT.TileMapMaker.Editor
         /// <summary>IMPORT_GUIDE.txt 절대 경로. 없으면 null.</summary>
         public string GuidePath;
 
-        /// <summary>tilesheet.png 절대 경로. 없으면 null.</summary>
-        public string TileSheetPath;
-
         /// <summary>tiles 폴더 절대 경로. 없으면 null.</summary>
         public string TilesFolderPath;
 
@@ -41,9 +38,6 @@ namespace CAT.TileMapMaker.Editor
 
         /// <summary>개별 타일 PNG 를 사용할 수 있는지.</summary>
         public bool HasIndividualTiles => IndexedTilePaths.Count > 0;
-
-        /// <summary>tilesheet.png 슬라이싱 경로를 사용할 수 있는지.</summary>
-        public bool HasTileSheet => !string.IsNullOrEmpty(TileSheetPath);
     }
 
     /// <summary>
@@ -52,7 +46,6 @@ namespace CAT.TileMapMaker.Editor
     public static class TilesetSourceScanner
     {
         private const string GuideFileName = "IMPORT_GUIDE.txt";
-        private const string TileSheetFileName = "tilesheet.png";
         private const string TilesFolderName = "tiles";
         private const string BaseTileFileName = "tile_base.png";
 
@@ -87,23 +80,23 @@ namespace CAT.TileMapMaker.Editor
                 info.Warnings.Add($"{GuideFileName} 이 없습니다. 내장 규칙 표를 사용합니다.");
             }
 
-            string sheetPath = Path.Combine(rootPath, TileSheetFileName);
-            info.TileSheetPath = File.Exists(sheetPath) ? sheetPath : null;
-
             string tilesFolder = Path.Combine(rootPath, TilesFolderName);
             info.TilesFolderPath = Directory.Exists(tilesFolder) ? tilesFolder : null;
 
             info.RuleTable = TilemapImportGuideParser.ParseOrFallback(info.GuidePath);
             info.Warnings.AddRange(info.RuleTable.Warnings);
 
-            if (info.TilesFolderPath != null)
+            if (info.TilesFolderPath == null)
             {
-                CollectIndividualTiles(info);
+                info.Errors.Add($"{TilesFolderName} 폴더를 찾을 수 없습니다. StyleStudio 타일셋 폴더를 지정했는지 확인하세요.");
+                return info;
             }
 
-            if (!info.HasIndividualTiles && !info.HasTileSheet)
+            CollectIndividualTiles(info);
+
+            if (!info.HasIndividualTiles)
             {
-                info.Errors.Add($"{TilesFolderName} 폴더의 개별 타일도, {TileSheetFileName} 도 찾지 못했습니다.");
+                info.Errors.Add($"{TilesFolderName} 폴더에서 사용할 수 있는 타일 PNG 를 찾지 못했습니다.");
             }
 
             return info;
@@ -172,8 +165,7 @@ namespace CAT.TileMapMaker.Editor
                 $"규칙   : {table.Slots.Count} 슬롯 / {distinctSignatures} 규칙  (출처: {(table.Source == RuleTableSource.ImportGuide ? "IMPORT_GUIDE.txt" : "내장 표")})",
                 $"타일   : 개별 PNG {info.IndexedTilePaths.Count}개" +
                 (info.BaseTilePath != null ? " + tile_base.png" : " (베이스 없음)"),
-                $"시트   : {(info.HasTileSheet ? "tilesheet.png 있음" : "없음")}",
-                $"권장   : PPU {table.PixelsPerUnit} / 타일 {table.TilePixelSize}px / 그리드 {table.GridWidth}x{table.GridHeight}"
+                $"타일 크기 : {table.TilePixelSize}px / 그리드 {table.GridWidth}x{table.GridHeight}"
             };
 
             return string.Join(Environment.NewLine, lines);

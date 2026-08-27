@@ -104,10 +104,10 @@ namespace CAT.TileMapMaker.Editor
 
             report.WarnRange(context.Source.Warnings);
 
-            string outputBase = outputRootOverride ?? context.Settings.GetSelectedOutputPath();
+            string outputBase = outputRootOverride ?? context.Settings.OutputFolder;
             if (string.IsNullOrEmpty(outputBase))
             {
-                report.Error("저장 폴더가 선택되지 않았습니다. 창에서 저장 폴더를 등록하고 선택하세요.");
+                report.Error("저장 폴더가 지정되지 않았습니다. 창에서 저장 폴더를 지정하세요.");
                 return false;
             }
 
@@ -119,10 +119,7 @@ namespace CAT.TileMapMaker.Editor
             }
 
             context.TilesetName = AssetPathUtility.SanitizeFileName(context.Source.FolderName);
-
-            context.OutputRoot = context.Settings.GroupByTilesetName
-                ? AssetPathUtility.Combine(outputBase, context.TilesetName)
-                : outputBase;
+            context.OutputRoot = outputBase;
 
             context.SpritesFolder = AssetPathUtility.Combine(context.OutputRoot, context.Settings.SpritesSubFolder);
             context.TilesFolder = AssetPathUtility.Combine(context.OutputRoot, context.Settings.TilesSubFolder);
@@ -130,7 +127,11 @@ namespace CAT.TileMapMaker.Editor
 
             context.PixelsPerUnit = context.Settings.PixelsPerUnit > 0
                 ? context.Settings.PixelsPerUnit
-                : Mathf.Max(1, context.RuleTable.PixelsPerUnit);
+                : TileMapMakerSettings.DefaultPixelsPerUnit;
+
+            // 타일이 서로 겹치거나 틈이 생기지 않도록 Grid 셀 크기를 스프라이트의 유닛 크기와 맞춘다.
+            int tilePixels = Mathf.Max(1, context.RuleTable.TilePixelSize);
+            context.CellSize = tilePixels / (float)context.PixelsPerUnit;
 
             try
             {
@@ -143,6 +144,8 @@ namespace CAT.TileMapMaker.Editor
             }
 
             report.Step($"출력 위치: {context.OutputRoot}");
+            report.Step(
+                $"PPU {context.PixelsPerUnit} / 타일 {tilePixels}px → Grid 셀 크기 {context.CellSize:0.####}");
             return true;
         }
 

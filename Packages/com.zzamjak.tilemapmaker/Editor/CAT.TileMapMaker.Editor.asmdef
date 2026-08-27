@@ -3,8 +3,7 @@
     "rootNamespace": "CAT.TileMapMaker.Editor",
     "references": [
         "Unity.2D.Tilemap.Extras",
-        "Unity.2D.Tilemap.Editor",
-        "Unity.2D.Sprite.Editor"
+        "Unity.2D.Tilemap.Editor"
     ],
     "includePlatforms": [
         "Editor"

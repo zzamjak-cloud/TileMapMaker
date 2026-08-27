@@ -75,7 +75,7 @@ namespace CAT.TileMapMaker.Editor
             GameObject root = new GameObject(context.TilesetName + "_Palette");
 
             Grid grid = root.AddComponent<Grid>();
-            grid.cellSize = new Vector3(1f, 1f, 0f);
+            grid.cellSize = new Vector3(context.CellSize, context.CellSize, 0f);
             grid.cellLayout = GridLayout.CellLayout.Rectangle;
             grid.cellSwizzle = GridLayout.CellSwizzle.XYZ;
 

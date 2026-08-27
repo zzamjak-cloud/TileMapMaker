@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -8,7 +6,7 @@ namespace CAT.TileMapMaker.Editor
 {
     /// <summary>
     /// CAT/TileMapMaker 메인 창.
-    /// 소스 폴더와 리소스 저장 폴더를 등록해 두고 필요할 때 바꿔가며 사용할 수 있다.
+    /// 소스 폴더와 저장 폴더를 드래그 앤 드롭 또는 폴더 선택 버튼으로 지정한다.
     /// </summary>
     public sealed class TileMapMakerWindow : EditorWindow
     {
@@ -16,13 +14,13 @@ namespace CAT.TileMapMaker.Editor
 
         private Vector2 _scroll;
 
-        private bool _sourceFoldout = true;
-        private bool _outputFoldout = true;
         private bool _optionFoldout = true;
         private bool _resultFoldout = true;
 
         private TilesetSourceInfo _scannedSource;
         private string _scannedPath;
+        private string _sourceError;
+        private string _outputError;
         private string _resultSummary;
         private bool _resultHasError;
 
@@ -30,7 +28,7 @@ namespace CAT.TileMapMaker.Editor
         public static TileMapMakerWindow Open()
         {
             TileMapMakerWindow window = GetWindow<TileMapMakerWindow>(false, WindowTitle, true);
-            window.minSize = new Vector2(460f, 520f);
+            window.minSize = new Vector2(480f, 460f);
             window.Show();
             return window;
         }
@@ -38,7 +36,8 @@ namespace CAT.TileMapMaker.Editor
         private void OnEnable()
         {
             titleContent = new GUIContent(WindowTitle);
-            RescanIfNeeded(true);
+            TileMapMakerSettings.instance.Normalize();
+            Rescan(true);
         }
 
         private void OnGUI()
@@ -48,30 +47,28 @@ namespace CAT.TileMapMaker.Editor
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             DrawHeader();
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(6f);
 
             EditorGUI.BeginChangeCheck();
 
-            DrawSourceSection(settings);
-            EditorGUILayout.Space(6f);
-
-            DrawOutputSection(settings);
+            DrawFolderSection(settings);
             EditorGUILayout.Space(6f);
 
             DrawOptionSection(settings);
-            EditorGUILayout.Space(6f);
 
             if (EditorGUI.EndChangeCheck())
             {
                 settings.Persist();
+                Rescan(false);
             }
 
+            EditorGUILayout.Space(6f);
             DrawValidationBox();
-            EditorGUILayout.Space(6f);
 
+            EditorGUILayout.Space(6f);
             DrawImportButton(settings);
-            EditorGUILayout.Space(6f);
 
+            EditorGUILayout.Space(6f);
             DrawResultSection();
 
             EditorGUILayout.EndScrollView();
@@ -83,259 +80,73 @@ namespace CAT.TileMapMaker.Editor
         {
             EditorGUILayout.LabelField("CAT TileMapMaker", EditorStyles.boldLabel);
             EditorGUILayout.LabelField(
-                "StyleStudio 타일셋 폴더를 선택하면 스프라이트 · Rule Tile · Tile Palette · 씬 구성을 자동으로 처리합니다.",
+                "StyleStudio 타일셋 폴더를 지정하면 스프라이트 · Rule Tile · Tile Palette · 씬 구성을 자동으로 처리합니다.",
                 EditorStyles.wordWrappedMiniLabel);
         }
 
-        // ── 소스 폴더 ───────────────────────────────────────────────
+        // ── 폴더 ────────────────────────────────────────────────────
 
-        private void DrawSourceSection(TileMapMakerSettings settings)
+        private void DrawFolderSection(TileMapMakerSettings settings)
         {
-            _sourceFoldout = DrawSectionFoldout(_sourceFoldout, "1. 소스 폴더 (StyleStudio 출력)");
-            if (!_sourceFoldout)
-            {
-                return;
-            }
+            EditorGUILayout.LabelField("폴더", EditorStyles.boldLabel);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                DrawFolderList(settings.SourceFolders, ref settings.SelectedSourceIndex, false);
+                settings.SourceFolder = FolderPathField.Draw(
+                    "소스 폴더",
+                    settings.SourceFolder,
+                    false,
+                    "StyleStudio 타일셋 폴더 선택",
+                    out _sourceError);
 
-                using (new EditorGUILayout.HorizontalScope())
+                if (_sourceError != null)
                 {
-                    if (GUILayout.Button("+ 소스 폴더 등록", GUILayout.Height(22f)))
-                    {
-                        AddSourceFolder(settings);
-                    }
-
-                    using (new EditorGUI.DisabledScope(settings.GetSelectedSourcePath() == null))
-                    {
-                        if (GUILayout.Button("탐색기에서 열기", GUILayout.Width(110f), GUILayout.Height(22f)))
-                        {
-                            EditorUtility.RevealInFinder(settings.GetSelectedSourcePath());
-                        }
-
-                        if (GUILayout.Button("다시 검사", GUILayout.Width(80f), GUILayout.Height(22f)))
-                        {
-                            RescanIfNeeded(true);
-                        }
-                    }
+                    EditorGUILayout.HelpBox(_sourceError, MessageType.Error);
                 }
-            }
 
-            RescanIfNeeded(false);
-        }
+                EditorGUILayout.Space(2f);
 
-        private void AddSourceFolder(TileMapMakerSettings settings)
-        {
-            string picked = EditorUtility.OpenFolderPanel("StyleStudio 타일셋 폴더 선택", GetInitialSourceDirectory(settings), string.Empty);
-            if (string.IsNullOrEmpty(picked))
-            {
-                return;
-            }
+                settings.OutputFolder = FolderPathField.Draw(
+                    "저장 폴더",
+                    settings.OutputFolder,
+                    true,
+                    "리소스 저장 폴더 선택",
+                    out _outputError);
 
-            string normalized = AssetPathUtility.Normalize(picked);
-            string label = new DirectoryInfo(normalized).Name;
-
-            settings.SelectedSourceIndex = TileMapMakerSettings.AddFolder(settings.SourceFolders, label, normalized);
-            settings.Persist();
-            RescanIfNeeded(true);
-        }
-
-        private static string GetInitialSourceDirectory(TileMapMakerSettings settings)
-        {
-            string selected = settings.GetSelectedSourcePath();
-            if (!string.IsNullOrEmpty(selected) && Directory.Exists(selected))
-            {
-                return selected;
-            }
-
-            return string.Empty;
-        }
-
-        // ── 저장 폴더 ───────────────────────────────────────────────
-
-        private void DrawOutputSection(TileMapMakerSettings settings)
-        {
-            _outputFoldout = DrawSectionFoldout(_outputFoldout, "2. 리소스 저장 폴더 (프로젝트 내)");
-            if (!_outputFoldout)
-            {
-                return;
-            }
-
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                DrawFolderList(settings.OutputFolders, ref settings.SelectedOutputIndex, true);
-
-                using (new EditorGUILayout.HorizontalScope())
+                if (_outputError != null)
                 {
-                    if (GUILayout.Button("+ 저장 폴더 등록", GUILayout.Height(22f)))
-                    {
-                        AddOutputFolderFromPanel(settings);
-                    }
-
-                    if (GUILayout.Button("Project 창 선택 폴더 등록", GUILayout.Height(22f)))
-                    {
-                        AddOutputFolderFromSelection(settings);
-                    }
+                    EditorGUILayout.HelpBox(_outputError, MessageType.Error);
                 }
 
                 EditorGUILayout.Space(4f);
-
-                settings.GroupByTilesetName = EditorGUILayout.ToggleLeft(
-                    new GUIContent("타일셋 폴더명으로 한 단계 더 묶기",
-                        "켜면 <저장 폴더>/<타일셋 폴더명>/ 아래에 생성합니다."),
-                    settings.GroupByTilesetName);
 
                 settings.SpritesSubFolder = EditorGUILayout.TextField("스프라이트 하위 폴더", settings.SpritesSubFolder);
                 settings.TilesSubFolder = EditorGUILayout.TextField("타일 애셋 하위 폴더", settings.TilesSubFolder);
                 settings.PalettesSubFolder = EditorGUILayout.TextField("팔레트 하위 폴더", settings.PalettesSubFolder);
 
                 EditorGUILayout.Space(2f);
-                EditorGUILayout.LabelField("생성 경로 미리보기", BuildOutputPreview(settings), EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField("생성 경로", BuildOutputPreview(settings), EditorStyles.wordWrappedMiniLabel);
             }
-        }
-
-        private void AddOutputFolderFromPanel(TileMapMakerSettings settings)
-        {
-            string picked = EditorUtility.OpenFolderPanel("리소스 저장 폴더 선택", Application.dataPath, string.Empty);
-            if (string.IsNullOrEmpty(picked))
-            {
-                return;
-            }
-
-            string relative = AssetPathUtility.ToProjectRelativePath(picked);
-            if (relative == null)
-            {
-                EditorUtility.DisplayDialog(WindowTitle,
-                    "저장 폴더는 현재 프로젝트의 Assets 폴더 안에 있어야 합니다.", "확인");
-                return;
-            }
-
-            RegisterOutputFolder(settings, relative);
-        }
-
-        private void AddOutputFolderFromSelection(TileMapMakerSettings settings)
-        {
-            string path = GetSelectedProjectFolder();
-            if (path == null)
-            {
-                EditorUtility.DisplayDialog(WindowTitle,
-                    "Project 창에서 폴더를 하나 선택한 뒤 다시 눌러 주세요.", "확인");
-                return;
-            }
-
-            RegisterOutputFolder(settings, path);
-        }
-
-        private void RegisterOutputFolder(TileMapMakerSettings settings, string projectRelativePath)
-        {
-            string label = Path.GetFileName(projectRelativePath);
-            settings.SelectedOutputIndex = TileMapMakerSettings.AddFolder(settings.OutputFolders, label, projectRelativePath);
-            settings.Persist();
-        }
-
-        /// <summary>Project 창에서 선택된 폴더의 프로젝트 상대 경로. 없으면 null.</summary>
-        private static string GetSelectedProjectFolder()
-        {
-            foreach (Object obj in Selection.GetFiltered<Object>(SelectionMode.Assets))
-            {
-                string path = AssetDatabase.GetAssetPath(obj);
-                if (!string.IsNullOrEmpty(path) && AssetDatabase.IsValidFolder(path))
-                {
-                    return path;
-                }
-            }
-
-            return null;
         }
 
         private static string BuildOutputPreview(TileMapMakerSettings settings)
         {
-            string root = settings.GetSelectedOutputPath();
-            if (string.IsNullOrEmpty(root))
+            if (string.IsNullOrEmpty(settings.OutputFolder))
             {
-                return "(저장 폴더를 등록하고 선택하세요)";
+                return "(저장 폴더를 지정하세요)";
             }
-
-            string tilesetName = settings.GroupByTilesetName ? "<타일셋명>" : null;
-            string full = AssetPathUtility.Combine(root, tilesetName);
 
             return
-                AssetPathUtility.Combine(full, settings.SpritesSubFolder) + "/\n" +
-                AssetPathUtility.Combine(full, settings.TilesSubFolder) + "/\n" +
-                AssetPathUtility.Combine(full, settings.PalettesSubFolder) + "/";
-        }
-
-        // ── 폴더 리스트 공통 UI ─────────────────────────────────────
-
-        /// <summary>등록된 폴더 목록을 라디오 선택 + 라벨 편집 + 삭제 형태로 그린다.</summary>
-        private void DrawFolderList(List<FolderEntry> entries, ref int selectedIndex, bool projectRelative)
-        {
-            if (entries.Count == 0)
-            {
-                EditorGUILayout.LabelField("등록된 폴더가 없습니다.", EditorStyles.miniLabel);
-                return;
-            }
-
-            int removeIndex = -1;
-
-            for (int i = 0; i < entries.Count; i++)
-            {
-                FolderEntry entry = entries[i];
-                bool exists = projectRelative
-                    ? AssetDatabase.IsValidFolder(entry.Path)
-                    : Directory.Exists(entry.Path);
-
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    bool isSelected = selectedIndex == i;
-                    bool nowSelected = GUILayout.Toggle(isSelected, GUIContent.none, EditorStyles.radioButton, GUILayout.Width(18f));
-                    if (nowSelected && !isSelected)
-                    {
-                        selectedIndex = i;
-                    }
-
-                    entry.Label = EditorGUILayout.TextField(entry.Label, GUILayout.Width(120f));
-
-                    Color previous = GUI.color;
-                    if (!exists)
-                    {
-                        GUI.color = new Color(1f, 0.6f, 0.6f);
-                    }
-
-                    EditorGUILayout.LabelField(
-                        new GUIContent(entry.Path, exists ? entry.Path : entry.Path + "  (경로를 찾을 수 없음)"),
-                        EditorStyles.miniLabel);
-                    GUI.color = previous;
-
-                    if (GUILayout.Button("X", GUILayout.Width(22f)))
-                    {
-                        removeIndex = i;
-                    }
-                }
-            }
-
-            if (removeIndex >= 0)
-            {
-                entries.RemoveAt(removeIndex);
-
-                if (selectedIndex == removeIndex)
-                {
-                    selectedIndex = entries.Count > 0 ? 0 : -1;
-                }
-                else if (selectedIndex > removeIndex)
-                {
-                    selectedIndex--;
-                }
-            }
+                AssetPathUtility.Combine(settings.OutputFolder, settings.SpritesSubFolder) + "/\n" +
+                AssetPathUtility.Combine(settings.OutputFolder, settings.TilesSubFolder) + "/\n" +
+                AssetPathUtility.Combine(settings.OutputFolder, settings.PalettesSubFolder) + "/";
         }
 
         // ── 옵션 ────────────────────────────────────────────────────
 
         private void DrawOptionSection(TileMapMakerSettings settings)
         {
-            _optionFoldout = DrawSectionFoldout(_optionFoldout, "3. 임포트 옵션");
+            _optionFoldout = EditorGUILayout.Foldout(_optionFoldout, "임포트 옵션", true, EditorStyles.foldoutHeader);
             if (!_optionFoldout)
             {
                 return;
@@ -343,19 +154,16 @@ namespace CAT.TileMapMaker.Editor
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                settings.PixelsPerUnit = EditorGUILayout.IntField(
-                    new GUIContent("Pixels Per Unit", "0 이면 IMPORT_GUIDE.txt 의 권장값을 사용합니다."),
-                    settings.PixelsPerUnit);
-                settings.PixelsPerUnit = Mathf.Max(0, settings.PixelsPerUnit);
+                settings.PixelsPerUnit = Mathf.Max(1, EditorGUILayout.IntField(
+                    new GUIContent("Pixels Per Unit", "스프라이트 1유닛에 해당하는 픽셀 수."),
+                    settings.PixelsPerUnit));
+
+                EditorGUILayout.LabelField(" ", BuildCellSizeHint(settings), EditorStyles.miniLabel);
 
                 settings.TextureFilterMode = (FilterMode)EditorGUILayout.EnumPopup("Filter Mode", settings.TextureFilterMode);
                 settings.UncompressedTextures = EditorGUILayout.ToggleLeft(
                     new GUIContent("텍스처 압축 없이 임포트", "손맵 스타일 품질을 우선합니다."),
                     settings.UncompressedTextures);
-
-                settings.UseTileSheet = EditorGUILayout.ToggleLeft(
-                    new GUIContent("tilesheet.png 슬라이싱 사용", "끄면 tiles 폴더의 개별 PNG 를 사용합니다(권장)."),
-                    settings.UseTileSheet);
 
                 EditorGUILayout.Space(4f);
 
@@ -391,13 +199,26 @@ namespace CAT.TileMapMaker.Editor
             }
         }
 
+        /// <summary>PPU 에 따라 결정되는 Grid 셀 크기를 안내한다.</summary>
+        private string BuildCellSizeHint(TileMapMakerSettings settings)
+        {
+            int tilePixels = _scannedSource?.RuleTable?.TilePixelSize ?? 128;
+            float cell = tilePixels / (float)Mathf.Max(1, settings.PixelsPerUnit);
+
+            string suffix = Mathf.Approximately(cell, 1f)
+                ? "  (타일 1개 = 1유닛)"
+                : "  (타일 크기에 맞춰 Grid 셀도 이 값으로 설정됩니다)";
+
+            return $"→ Grid 셀 크기 {cell:0.####} x {cell:0.####} 유닛 = 타일 {tilePixels}px ÷ PPU {settings.PixelsPerUnit}{suffix}";
+        }
+
         // ── 검증 / 실행 / 결과 ──────────────────────────────────────
 
         private void DrawValidationBox()
         {
             if (_scannedSource == null)
             {
-                EditorGUILayout.HelpBox("소스 폴더를 등록하고 선택하세요.", MessageType.Info);
+                EditorGUILayout.HelpBox("소스 폴더를 지정하세요.", MessageType.Info);
                 return;
             }
 
@@ -414,7 +235,7 @@ namespace CAT.TileMapMaker.Editor
             if (_scannedSource.Warnings.Count > 0)
             {
                 EditorGUILayout.HelpBox(
-                    "경고 " + _scannedSource.Warnings.Count + "건\n" +
+                    $"경고 {_scannedSource.Warnings.Count}건\n" +
                     string.Join("\n", _scannedSource.Warnings), MessageType.Warning);
             }
         }
@@ -423,7 +244,9 @@ namespace CAT.TileMapMaker.Editor
         {
             bool ready = _scannedSource != null &&
                          _scannedSource.IsValid &&
-                         !string.IsNullOrEmpty(settings.GetSelectedOutputPath());
+                         _sourceError == null &&
+                         _outputError == null &&
+                         !string.IsNullOrEmpty(settings.OutputFolder);
 
             using (new EditorGUI.DisabledScope(!ready))
             {
@@ -435,7 +258,7 @@ namespace CAT.TileMapMaker.Editor
 
             if (!ready)
             {
-                EditorGUILayout.LabelField("소스 폴더와 저장 폴더를 모두 선택해야 실행할 수 있습니다.", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField("소스 폴더와 저장 폴더를 모두 지정해야 실행할 수 있습니다.", EditorStyles.miniLabel);
             }
         }
 
@@ -458,7 +281,7 @@ namespace CAT.TileMapMaker.Editor
                 return;
             }
 
-            _resultFoldout = DrawSectionFoldout(_resultFoldout, "4. 실행 결과");
+            _resultFoldout = EditorGUILayout.Foldout(_resultFoldout, "실행 결과", true, EditorStyles.foldoutHeader);
             if (!_resultFoldout)
             {
                 return;
@@ -477,15 +300,10 @@ namespace CAT.TileMapMaker.Editor
 
         // ── 내부 ────────────────────────────────────────────────────
 
-        private static bool DrawSectionFoldout(bool value, string label)
+        /// <summary>소스 폴더가 바뀌었으면 다시 검사한다.</summary>
+        private void Rescan(bool force)
         {
-            return EditorGUILayout.Foldout(value, label, true, EditorStyles.foldoutHeader);
-        }
-
-        /// <summary>선택된 소스 폴더가 바뀌었으면 다시 검사한다.</summary>
-        private void RescanIfNeeded(bool force)
-        {
-            string path = TileMapMakerSettings.instance.GetSelectedSourcePath();
+            string path = TileMapMakerSettings.instance.SourceFolder;
 
             if (!force && path == _scannedPath)
             {

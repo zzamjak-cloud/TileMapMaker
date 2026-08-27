@@ -26,15 +26,15 @@ namespace CAT.TileMapMaker.Editor
         }
 
         /// <summary>선택된 소스 폴더를 다시 검사해 결과를 콘솔에 출력한다.</summary>
-        [MenuItem(Root + "Validate Selected Source Folder", false, 21)]
+        [MenuItem(Root + "Validate Source Folder", false, 21)]
         public static void ValidateSelectedSource()
         {
-            string path = TileMapMakerSettings.instance.GetSelectedSourcePath();
+            string path = TileMapMakerSettings.instance.SourceFolder;
 
             if (string.IsNullOrEmpty(path))
             {
                 EditorUtility.DisplayDialog(DialogTitle,
-                    "선택된 소스 폴더가 없습니다. TileMapMaker 창에서 폴더를 등록하고 선택하세요.", "확인");
+                    "소스 폴더가 지정되지 않았습니다. TileMapMaker 창에서 폴더를 지정하세요.", "확인");
                 return;
             }
 
@@ -60,7 +60,7 @@ namespace CAT.TileMapMaker.Editor
         public static void ResetSettings()
         {
             bool confirmed = EditorUtility.DisplayDialog(DialogTitle,
-                "등록된 폴더를 포함한 모든 TileMapMaker 설정을 초기화합니다. 계속할까요?",
+                "지정한 폴더를 포함한 모든 TileMapMaker 설정을 초기화합니다. 계속할까요?",
                 "초기화", "취소");
 
             if (!confirmed)
