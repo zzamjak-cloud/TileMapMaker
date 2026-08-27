@@ -6,8 +6,10 @@
 [Bb]uilds/
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
 
-# IDE
+# IDE / 빌드 산출물
 .vs/
 .idea/
 .vscode/
@@ -16,11 +18,22 @@
 *.user
 *.suo
 *.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
 
 # OS
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# OMC 운영 산출물
+sysinfo.txt
+crashlytics-build.properties
+
+# 로컬 에이전트 상태
 .omc/
+.serena/
