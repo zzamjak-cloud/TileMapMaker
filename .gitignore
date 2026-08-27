@@ -37,3 +37,6 @@ crashlytics-build.properties
 # 로컬 에이전트 상태
 .omc/
 .serena/
+
+# TileMapMaker 로컬 설정 (개발자별 절대 경로가 담김)
+/ProjectSettings/CAT.TileMapMaker.settings
