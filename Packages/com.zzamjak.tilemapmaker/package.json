@@ -1,6 +1,6 @@
 {
   "name": "com.zzamjak.tilemapmaker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "displayName": "CAT TileMapMaker",
   "description": "StyleStudio 로 생성한 타일맵 리소스를 Unity 에서 자동으로 세팅해주는 에디터 도구입니다. 스프라이트 임포트 설정, Rule Tile 생성, Tile Palette 생성, 씬 Grid/Tilemap 구성까지 한 번에 처리합니다.",
   "unity": "6000.0",
@@ -14,7 +14,7 @@
     "cat"
   ],
   "author": {
-    "name": "zzamjak-cloud",
+    "name": "zzamjak",
     "url": "https://github.com/zzamjak-cloud"
   },
   "repository": {

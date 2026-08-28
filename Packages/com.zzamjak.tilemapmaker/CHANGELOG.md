@@ -4,6 +4,13 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) 를 따르며
 [Semantic Versioning](https://semver.org/lang/ko/) 을 사용합니다.
 
+## [0.2.1] - 2026-08-28
+
+### Fixed
+- `author.name` 을 `zzamjak-cloud` 에서 `zzamjak` 으로 수정. Unity Package Manager 가
+  author 이름으로 패키지를 묶기 때문에, 다른 `com.zzamjak.*` 패키지들과 같은 그룹으로
+  표시되지 않고 별도 그룹으로 떨어지는 문제가 있었다.
+
 ## [0.2.0] - 2026-08-27
 
 ### Changed
